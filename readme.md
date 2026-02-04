@@ -167,7 +167,7 @@ http://localhost:3000
 
 ---
 
-## 🧪 Example Use Cases
+## Example Use Cases
 
 - Compare LLM answer quality objectively
 - Evaluate hallucinations vs grounded answers
@@ -177,7 +177,7 @@ http://localhost:3000
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 **Backend**
 
@@ -200,7 +200,7 @@ http://localhost:3000
 
 ---
 
-## 👤 Author
+## Author
 
 **M J A R Santhosh**
 AI / ML Engineer
