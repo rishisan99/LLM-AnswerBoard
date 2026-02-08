@@ -1,4 +1,4 @@
-# AnswerBoard (Layer 5)
+# LLM-AnswerBoard
 
 Multi-model LLM evaluation platform with real-time streaming, RAG grounding, and judge-based answer selection.
 
