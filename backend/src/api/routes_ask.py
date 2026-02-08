@@ -46,12 +46,12 @@ def stream(inp: AskIn):
                 last["c"] = c
                 payload["c"] = c
 
-            # stream judge progress always (may change)
+            # stream judge progress always
             if v is not None and v != last["judge_progress"]:
                 last["judge_progress"] = v
                 payload["judge_progress"] = v
 
-            # stream citations/debug as they change (optional)
+            # stream citations/debug as they change
             if cites is not None and cites != last["citations"]:
                 last["citations"] = cites
                 payload["citations"] = cites

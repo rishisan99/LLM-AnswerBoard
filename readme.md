@@ -1,147 +1,97 @@
-# LLM-AnswerBoard
+# AnswerBoard (Layer 5)
 
-**Multi-Model AI Answer Evaluation Platform (Streaming + RAG)**
+Multi-model LLM evaluation platform with real-time streaming, RAG grounding, and judge-based answer selection.
 
-LLM-AnswerBoard is a **production-style AI system** that runs the same question across multiple LLMs in parallel, streams their responses live, and uses an **AI judge** to select the best answer with reasoning. It also supports **Retrieval-Augmented Generation (RAG)** over user-uploaded documents with automatic indexing.
+## Summary
 
-This project demonstrates **end-to-end AI system design**, from ingestion and embeddings to streaming inference, evaluation, and UI orchestration.
+- Built a production-style AI system that runs one prompt across multiple LLM providers in parallel (OpenAI, Anthropic, Gemini) and streams token-level responses in real time.
+- Implemented a judge pipeline (local Ollama model) to compare candidate answers and generate a final structured verdict with selected model, rationale, and chosen response.
+- Designed and integrated a RAG workflow (document upload, chunking, embeddings, vector retrieval, citations, debug traces).
+- Added automatic index lifecycle management with file fingerprinting and conditional re-ingestion to avoid unnecessary compute.
+- Added run persistence (`JSONL`) for reproducibility, history replay, and evaluation audits.
 
----
+## Product Demo (Screenshots)
 
-## Key Features
+### Non-RAG mode
 
-### Multi-Model Parallel Inference
+![Non-RAG Screen](screenshots/Screenshot%20non%20rag.png)
 
-- Runs the same query simultaneously on:
-    - **ChatGPT (OpenAI)**
-    - **Claude (Anthropic)**
-    - **Gemini (Google)**
+### RAG mode enabled
 
-- Streams responses token-by-token in real time
+![RAG Screen](screenshots/Screenshot%20with%20rag.png)
 
-### AI Judge with Streaming Verdict
+### RAG citations and retrieval evidence
 
-- A dedicated **judge LLM** evaluates all model outputs
-- Streams judge reasoning live
-- Produces a **final structured verdict**:
+![RAG Citations](screenshots/Screenshot%20rag%20citations.png)
 
-    ```
-    Chosen Model:
-    Reason:
-    Chosen Answer:
-    ```
+## Core Features
 
-- Verdict is locked once finalized (no UI instability)
+- Parallel multi-model inference with streaming outputs.
+- Real-time judge reasoning and final verdict.
+- Optional RAG grounding from uploaded `.pdf`, `.txt`, `.docx` files.
+- Inline citations and retrieval debug snippets.
+- Auto-ingest at startup only when docs changed or index is missing.
+- Run history API for listing and loading prior evaluations.
 
-### Retrieval-Augmented Generation (RAG)
+## Architecture
 
-- Upload `.pdf`, `.txt`, `.docx` documents via UI
-- Automatic chunking + embeddings
-- Vector search during question answering
-- Inline citations and retrieval debug panel
-
-### Automatic Index Management
-
-- Detects document changes at server startup
-- Auto-ingests and rebuilds index only when needed
-- Prevents unnecessary recomputation
-
-### Real-Time Streaming (SSE)
-
-- Server-Sent Events for:
-    - Model responses
-    - Judge reasoning
-    - Final verdict
-
-- Low-latency, production-safe streaming design
-
-### Run History & Reproducibility
-
-- All runs are stored with:
-    - Question
-    - Model answers
-    - Verdict
-    - Citations
-    - Debug metadata
-
-- Reload any previous run into the UI
-
----
-
-## Architecture Overview
-
-```
-Frontend (Next.js + MUI)
-   |
-   |  SSE (Streaming)
-   v
+```text
+Next.js Frontend
+  -> SSE / REST
 FastAPI Backend
-   |
-   ├── Parallel LLM Calls (OpenAI / Claude / Gemini)
-   ├── Judge Model (Ollama / Local LLM)
-   ├── RAG Pipeline
-   │     ├── Document loaders
-   │     ├── Chunking
-   │     ├── Embeddings
-   │     └── Vector search
-   |
-   └── Run Store (JSONL)
+  -> Parallel model calls (OpenAI / Anthropic / Gemini)
+  -> Judge model (Ollama local endpoint)
+  -> RAG ingestion + vector search
+  -> JSONL run store
 ```
 
----
+## Tech Stack
+
+- Backend: Python, FastAPI, NumPy, pypdf, python-docx, SSE.
+- Frontend: Next.js, React, MUI.
+- LLM/AI: OpenAI, Anthropic, Gemini, Ollama.
+- Storage: `npy/json/jsonl` file-based runtime artifacts.
 
 ## Project Structure
 
-```
-LLM_AnswerBoard/
-├── backend/
-│   ├── src/
-│   │   ├── api/              # FastAPI routes
-│   │   ├── core/             # RAG, LLM, judge, pipelines
-│   │   ├── services/         # Streaming & orchestration
-│   ├── data/
-│   │   ├── docs/             # Uploaded documents (runtime)
-│   │   ├── index/            # Vector index (runtime)
-│   │   └── runs.jsonl        # Run history
-│   └── Dockerfile
-│
-├── frontend/
-│   ├── app/                  # Next.js App Router
-│   ├── components/           # UI components
-│   ├── lib/                  # SSE client, types
-│   └── Dockerfile
-│
-├── docker-compose.yml
-├── setup.py
-└── README.md
+```text
+backend/
+  src/api/                  # FastAPI routers
+  src/deps/                 # Dependency container (config, clients, retriever)
+  src/core/pipeline/        # Ingest + RAG orchestration
+  src/core/components/      # LLM, ingest, retrieval, vectorstore, UI helpers
+  data/docs/                # Uploaded docs
+  data/index/               # Vector index artifacts
+  data/runs.jsonl           # Run history
+frontend/
+  app/ components/ lib/     # Next.js app and SSE client
+screenshots/                # Product demo images
 ```
 
----
+## API Surface (High-Level)
 
-## Getting Started
+- `GET /health` health check.
+- `POST /ask/stream` stream model outputs + judge updates.
+- `GET /runs` list recent runs.
+- `GET /runs/{run_id}` fetch full run details.
+- `GET /rag/status` index status.
+- `POST /rag/upload` upload docs.
+- `POST /rag/ingest` build/rebuild vector index.
 
-### Clone the Repository
+## Local Setup
 
-```bash
-git clone https://github.com/your-username/AnswerBoard_L5.git
-cd AnswerBoard_L5
-```
-
-### Backend Setup
+### 1) Backend
 
 ```bash
 cd backend
 pip install -r requirements.txt
-uvicorn src.api.app:app --reload
+uvicorn src.api.app:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Backend runs at:
+Backend URL: `http://localhost:8000`  
+Swagger: `http://localhost:8000/docs`
 
-```
-http://localhost:8000
-```
-
-### Frontend Setup
+### 2) Frontend
 
 ```bash
 cd frontend
@@ -149,62 +99,23 @@ npm install
 npm run dev
 ```
 
-Frontend runs at:
+Frontend URL: `http://localhost:3000`
 
+## Environment Variables
+
+Set these in `.env` (project root or backend context):
+
+```bash
+OPENAI_API_KEY=...
+ANTHROPIC_API_KEY=...
+GOOGLE_API_KEY=...
 ```
-http://localhost:3000
-```
 
----
-
-## Using RAG
-
-1. Upload documents (`.pdf`, `.txt`, `.docx`)
-2. Auto-ingest runs at server startup if files changed
-3. Enable **“Enable RAG”** in the UI
-4. Ask questions grounded in uploaded content
-5. View citations and retrieval debug output
-
----
-
-## Example Use Cases
-
-- Compare LLM answer quality objectively
-- Evaluate hallucinations vs grounded answers
-- Test document-aware QA systems
-- Study prompt sensitivity across models
-- Build AI evaluation dashboards
-
----
-
-## Tech Stack
-
-**Backend**
-
-- Python, FastAPI
-- Server-Sent Events (SSE)
-- Vector embeddings
-- Ollama (local judge model)
-
-**Frontend**
-
-- Next.js (App Router)
-- Material UI
-- Real-time streaming UI
-
-**AI / ML**
-
-- OpenAI, Anthropic, Gemini APIs
-- RAG pipeline with embeddings
-- LLM-based answer judging
-
----
+Judge model is expected at local Ollama OpenAI-compatible endpoint:
+`http://localhost:11434/v1`
 
 ## Author
 
-**M J A R Santhosh**
-AI / ML Engineer
-GitHub: [https://github.com/rishisan99](https://github.com/rishisan99)
-LinkedIn: [https://www.linkedin.com/in/santhosh-rishi-5b1360279](https://www.linkedin.com/in/santhosh-rishi-5b1360279)
-
----
+M J A R Santhosh  
+GitHub: [rishisan99](https://github.com/rishisan99)  
+LinkedIn: [santhosh-rishi-5b1360279](https://www.linkedin.com/in/santhosh-rishi-5b1360279)
